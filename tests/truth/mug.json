@@ -1,0 +1,13 @@
+{
+ "case": "mug",
+ "dimensions_m": {
+  "x": 0.114,
+  "y": 0.08,
+  "z": 0.0957
+ },
+ "source_tris": 1144,
+ "materials": [
+  "Coffee",
+  "Glaze"
+ ]
+}

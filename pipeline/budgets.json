@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "notes": "Hard per-asset limits for Three.js assets. Starting values from the plan; iou_min raised to 0.9 after Phase 8 (see pipeline/notes/phase2-reference-match.md). Overrides the per-platform table in blender-game-optimization.",
+  "compression": "meshopt",
+  "render_compare": {
+    "iou_min": 0.9,
+    "flip_margin": 0.05,
+    "max_iterations": 3,
+    "min_improvement": 0.01
+  },
+  "classes": {
+    "hero": {
+      "tris_max": 15000,
+      "texture_max_size": 2048,
+      "texture_sets_max": 2,
+      "vertex_colors_ok": false,
+      "materials_max": 2,
+      "glb_bytes_max": 1500000,
+      "bevel_segments_max": 3
+    },
+    "prop": {
+      "tris_max": 3000,
+      "texture_max_size": 1024,
+      "texture_sets_max": 1,
+      "vertex_colors_ok": false,
+      "materials_max": 2,
+      "glb_bytes_max": 300000,
+      "bevel_segments_max": 1
+    },
+    "background": {
+      "tris_max": 800,
+      "texture_max_size": 512,
+      "texture_sets_max": 1,
+      "vertex_colors_ok": true,
+      "materials_max": 1,
+      "glb_bytes_max": 80000,
+      "bevel_segments_max": 1
+    }
+  }
+}

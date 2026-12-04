@@ -1,0 +1,315 @@
+#!/usr/bin/env bash
+# agent-modeling: low-friction consumer setup for the agent-modeling tool.
+# Run with no arguments for help.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+TOOL_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+VERSION="$(cat "$TOOL_ROOT/VERSION" 2>/dev/null || printf '0.0.0')"
+REF="$(git -C "$TOOL_ROOT" describe --tags --always --dirty 2>/dev/null || printf '%s' "$VERSION")"
+
+info()  { printf '  %s\n' "$*"; }
+warn()  { printf 'warning: %s\n' "$*" >&2; }
+die()   { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+resolve_path() {
+  local py
+  py="$(command -v python3 || command -v python || true)"
+  [ -n "$py" ] || die "Python 3.9+ is required (python3 not found)"
+  "$py" -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"
+}
+
+check_python() {
+  local py
+  py="$(command -v python3 || command -v python || true)"
+  [ -n "$py" ] || die "Python 3.9+ is required (python3 not found)"
+  "$py" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)' \
+    || die "Python 3.9+ is required (found $("$py" --version 2>&1))"
+  printf '%s\n' "$py"
+}
+
+check_node() {
+  command -v node >/dev/null 2>&1 || die "Node.js 20.9+ is required: https://nodejs.org"
+  node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>20||(a===20&&b>=9)?0:1)' \
+    || die "Node.js 20.9+ is required (found $(node --version))"
+}
+
+ensure_pnpm() {
+  if command -v pnpm >/dev/null 2>&1; then
+    return 0
+  fi
+  if command -v corepack >/dev/null 2>&1; then
+    corepack enable >/dev/null 2>&1 || true
+    corepack prepare pnpm@12 --activate >/dev/null 2>&1 || true
+  fi
+  command -v pnpm >/dev/null 2>&1 \
+    || die "pnpm is required: npm install -g pnpm (or enable corepack)"
+}
+
+blender_path() {
+  local py="$1"
+  "$py" "$TOOL_ROOT/.agents/skills/blender-core/scripts/run_in_blender.py" --which 2>/dev/null || true
+}
+
+link_dir() {
+  local target="$1" link="$2"
+  if [ -L "$link" ]; then
+    if [ "$(resolve_path "$link")" = "$(resolve_path "$target")" ]; then
+      info "already linked $link"
+      return 0
+    fi
+    rm -f "$link"
+  elif [ -e "$link" ]; then
+    die "$link already exists and is not a symlink; move it aside and re-run init"
+  fi
+  mkdir -p "$(dirname "$link")"
+  ln -s "$target" "$link"
+  info "linked $link -> $target"
+}
+
+write_block() {
+  local py="$1" path="$2" block="$3"
+  "$py" - "$path" "$block" <<'PY'
+import pathlib, sys
+path, block = pathlib.Path(sys.argv[1]), sys.argv[2]
+start, end = "<!-- agent-modeling:start -->", "<!-- agent-modeling:end -->"
+text = path.read_text(encoding="utf-8") if path.exists() else ""
+if start in text and end in text:
+    text = text.split(start)[0] + block + text.split(end, 1)[1]
+else:
+    text = (text.rstrip() + "\n\n" if text.strip() else "") + block + "\n"
+path.write_text(text, encoding="utf-8")
+PY
+}
+
+write_project_files() {
+  local py="$1" project="$2" block="$3"
+  "$py" - "$project" "$TOOL_ROOT" "$VERSION" "$REF" <<'PY'
+import json, pathlib, sys
+
+project = pathlib.Path(sys.argv[1])
+tool, version, ref = sys.argv[2], sys.argv[3], sys.argv[4]
+(project / ".agent-modeling.local.json").write_text(
+    json.dumps({"tool_root": tool}, indent=2) + "\n", encoding="utf-8")
+(project / ".agent-modeling.json").write_text(
+    json.dumps({"schema_version": 1, "ref": ref, "version": version}, indent=2) + "\n",
+    encoding="utf-8")
+
+# Keep the machine-local tool path out of git without editing tracked files.
+if (project / ".git" / "info").is_dir():
+    exclude = project / ".git" / "info" / "exclude"
+    text = exclude.read_text(encoding="utf-8") if exclude.exists() else ""
+    if ".agent-modeling.local.json" not in text.splitlines():
+        exclude.write_text(text.rstrip("\n") + "\n.agent-modeling.local.json\n", encoding="utf-8")
+PY
+  write_block "$py" "$project/AGENTS.md" "$block"
+  write_block "$py" "$project/CLAUDE.md" "$block"
+}
+
+usage() {
+  cat <<EOF
+agent-modeling $VERSION ($REF)
+
+Usage:
+  agent-modeling init [--project DIR] [--no-deps] [--claude|--no-claude]
+  agent-modeling doctor [--project DIR]
+  agent-modeling env [--project DIR]
+  agent-modeling version
+  agent-modeling help
+
+init:
+  Links this tool's pipeline/ and .agents/skills/ into a project, records the pinned
+  ref in .agent-modeling.json, writes an AGENTS.md/CLAUDE.md block, installs the
+  Node tools, and verifies the skills. Idempotent.
+
+  --project DIR   project to set up (default: current directory)
+  --no-deps       skip pnpm install
+  --claude        always create .claude/skills
+  --no-claude     never create .claude/skills (default: only if .claude/ exists)
+
+env:
+  Prints export lines for AGENT_MODELING_ROOT and AGENT_MODELING_WORKSPACE.
+EOF
+}
+
+cmd_init() {
+  local project="$PWD" no_deps=0 claude=auto
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --project)
+        [ $# -ge 2 ] || die "--project needs a value"
+        project="$2"; shift 2 ;;
+      --no-deps) no_deps=1; shift ;;
+      --claude) claude=yes; shift ;;
+      --no-claude) claude=no; shift ;;
+      -h|--help) usage; return 0 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+
+  local py
+  py="$(check_python)"
+  check_node
+  project="$(resolve_path "$project")"
+  [ -d "$project" ] || die "project directory not found: $project"
+  [ "$no_deps" -eq 0 ] && ensure_pnpm
+
+  info "tool:    $TOOL_ROOT ($REF)"
+  info "project: $project"
+
+  mkdir -p "$project/assets"
+  if [ -f "$TOOL_ROOT/assets/README.md" ] && [ ! -f "$project/assets/README.md" ]; then
+    cp "$TOOL_ROOT/assets/README.md" "$project/assets/README.md"
+    info "created assets/README.md"
+  fi
+
+  local claude_note=""
+  if [ "$project" = "$TOOL_ROOT" ]; then
+    warn "project is the tool checkout; skipping pipeline/.agents links"
+  else
+    link_dir "$TOOL_ROOT/pipeline" "$project/pipeline"
+    link_dir "$TOOL_ROOT/.agents/skills" "$project/.agents/skills"
+    if [ "$claude" = yes ] || { [ "$claude" = auto ] && [ -d "$project/.claude" ]; }; then
+      if [ -e "$project/.claude/skills" ] && [ ! -L "$project/.claude/skills" ]; then
+        warn "$project/.claude/skills exists and is not a symlink; leaving it alone"
+      else
+        link_dir "$TOOL_ROOT/.agents/skills" "$project/.claude/skills"
+        claude_note=" (and .claude/skills/)"
+      fi
+    fi
+  fi
+
+  local block
+  block="<!-- agent-modeling:start -->
+## agent-modeling
+
+- Tool checkout: $TOOL_ROOT
+- Version: $VERSION (ref $REF)
+- Skills: .agents/skills/${claude_note}
+- Pipeline: pipeline/
+- Generated work: assets/<name>/
+- Start with .agents/skills/asset-from-reference/SKILL.md.
+
+Work from this project root. The pipeline/ and .agents/skills/ paths link to the tool
+checkout: do not edit through them. Update the tool checkout and pin a tag instead.
+<!-- agent-modeling:end -->"
+
+  write_project_files "$py" "$project" "$block"
+
+  if [ "$no_deps" -eq 0 ]; then
+    info "installing pipeline dependencies (pnpm)"
+    ( cd "$TOOL_ROOT/pipeline" && pnpm install --frozen-lockfile )
+  fi
+
+  info "verifying skills"
+  ( cd "$project" && "$py" -I "$TOOL_ROOT/pipeline/scripts/check_skills.py" )
+
+  local b
+  b="$(blender_path "$py")"
+  if [ -n "$b" ]; then
+    info "Blender: $b"
+  else
+    warn "Blender not found; install Blender >= 5.0 or set BLENDER_EXE (see README)"
+  fi
+
+  cat <<EOF
+
+Done. Next:
+  cd "$project"
+  # optional, for agents that use the env vars:
+  eval "\$("$TOOL_ROOT/bin/agent-modeling" env)"
+  # then ask your agent for a model from a reference image
+EOF
+}
+
+cmd_doctor() {
+  local project="$PWD"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --project)
+        [ $# -ge 2 ] || die "--project needs a value"
+        project="$2"; shift 2 ;;
+      -h|--help) usage; return 0 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  project="$(resolve_path "$project")"
+
+  printf 'agent-modeling %s (%s)\n' "$VERSION" "$REF"
+  printf 'tool root: %s\n' "$TOOL_ROOT"
+  printf 'project:   %s\n' "$project"
+
+  local py
+  py="$(check_python)"
+  printf 'python:    %s\n' "$("$py" --version 2>&1)"
+  if command -v node >/dev/null 2>&1; then
+    printf 'node:      %s\n' "$(node --version)"
+  else
+    printf 'node:      MISSING (need >= 20.9)\n'
+  fi
+  if command -v pnpm >/dev/null 2>&1; then
+    printf 'pnpm:      %s\n' "$(pnpm --version)"
+  else
+    printf 'pnpm:      MISSING (need >= 9)\n'
+  fi
+
+  local b
+  b="$(blender_path "$py")"
+  if [ -n "$b" ]; then
+    printf 'blender:   %s\n' "$b"
+  else
+    printf 'blender:   MISSING (need >= 5.0; set BLENDER_EXE)\n'
+  fi
+
+  if [ -d "$TOOL_ROOT/pipeline/node_modules/@gltf-transform" ]; then
+    printf 'node tools: installed\n'
+  else
+    printf 'node tools: MISSING (run: cd "%s/pipeline" && pnpm install)\n' "$TOOL_ROOT"
+  fi
+
+  if [ -L "$project/pipeline" ]; then
+    printf 'pipeline:  %s\n' "$(resolve_path "$project/pipeline")"
+  else
+    printf 'pipeline:  not linked in %s\n' "$project"
+  fi
+  if [ -L "$project/.agents/skills" ]; then
+    printf 'skills:    %s\n' "$(resolve_path "$project/.agents/skills")"
+  else
+    printf 'skills:    not linked in %s\n' "$project"
+  fi
+  if [ -f "$project/.agent-modeling.json" ]; then
+    printf 'pin:       %s\n' "$(cat "$project/.agent-modeling.json")"
+  fi
+}
+
+cmd_env() {
+  local project="$PWD"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --project)
+        [ $# -ge 2 ] || die "--project needs a value"
+        project="$2"; shift 2 ;;
+      -h|--help) usage; return 0 ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  project="$(resolve_path "$project")"
+  printf 'export AGENT_MODELING_ROOT=%q\n' "$TOOL_ROOT"
+  printf 'export AGENT_MODELING_WORKSPACE=%q\n' "$project"
+  printf 'export PATH=%q:"$PATH"\n' "$TOOL_ROOT/bin"
+}
+
+cmd_version() {
+  printf 'agent-modeling %s (%s)\n' "$VERSION" "$REF"
+}
+
+cmd="${1:-help}"
+if [ $# -gt 0 ]; then shift; fi
+case "$cmd" in
+  init)     cmd_init "$@" ;;
+  doctor)   cmd_doctor "$@" ;;
+  env)      cmd_env "$@" ;;
+  version)  cmd_version ;;
+  help|-h|--help) usage ;;
+  *) die "unknown command: $cmd (try: agent-modeling help)" ;;
+esac

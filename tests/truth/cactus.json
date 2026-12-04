@@ -1,0 +1,14 @@
+{
+ "case": "cactus",
+ "dimensions_m": {
+  "x": 0.192,
+  "y": 0.14,
+  "z": 0.355
+ },
+ "source_tris": 4228,
+ "materials": [
+  "Cactus",
+  "Soil",
+  "Terracotta"
+ ]
+}

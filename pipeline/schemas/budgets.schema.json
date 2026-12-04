@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-modeling.local/schemas/budgets.schema.json",
+  "title": "Asset budgets",
+  "description": "Per-class hard limits read by validate_spec.py, budget_report.py and optimize.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "compression", "render_compare", "classes"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "notes": {"type": "string"},
+    "render_compare": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["iou_min", "flip_margin", "max_iterations", "min_improvement"],
+      "description": "Silhouette compare thresholds (compare.py) and fix-loop policy (loop_decide.py).",
+      "properties": {
+        "iou_min": {"type": "number", "minimum": 0, "maximum": 1, "description": "Every compared view must reach this IoU."},
+        "flip_margin": {"type": "number", "minimum": 0, "maximum": 1, "description": "Mirrored render beating the normal one by more than this = wrong facing."},
+        "max_iterations": {"type": "integer", "minimum": 1, "maximum": 10},
+        "min_improvement": {"type": "number", "minimum": 0, "maximum": 1, "description": "Score gain an iteration must make, else escalate to a human."}
+      }
+    },
+    "compression": {"enum": ["meshopt", "draco"], "description": "Default mesh compression for optimize.py (--draco overrides)."},
+    "classes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hero", "prop", "background"],
+      "properties": {
+        "hero": {"$ref": "#/$defs/class"},
+        "prop": {"$ref": "#/$defs/class"},
+        "background": {"$ref": "#/$defs/class"}
+      }
+    }
+  },
+  "$defs": {
+    "class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tris_max", "texture_max_size", "texture_sets_max", "vertex_colors_ok", "materials_max", "glb_bytes_max", "bevel_segments_max"],
+      "properties": {
+        "tris_max": {"type": "integer", "minimum": 12},
+        "texture_max_size": {"enum": [0, 128, 256, 512, 1024, 2048, 4096]},
+        "texture_sets_max": {"type": "integer", "minimum": 0, "maximum": 4},
+        "vertex_colors_ok": {"type": "boolean"},
+        "materials_max": {"type": "integer", "minimum": 1},
+        "glb_bytes_max": {"type": "integer", "minimum": 1000},
+        "bevel_segments_max": {"type": "integer", "minimum": 0},
+        "compression": {"enum": ["meshopt", "draco"]}
+      }
+    }
+  }
+}

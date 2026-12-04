@@ -1,0 +1,31 @@
+# Normalize text, independent of the machine that authored it.
+* text=auto eol=lf
+
+*.py     text eol=lf
+*.sh     text eol=lf
+*.md     text eol=lf
+*.json   text eol=lf
+*.mjs    text eol=lf
+*.js     text eol=lf
+*.ts     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.toml   text eol=lf
+*.ps1    text eol=crlf
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
+
+# Binary assets: never diff or line-ending-convert these.
+*.blend   binary -diff
+*.blend1  binary -diff
+*.blb     binary -diff
+*.glb     binary -diff
+*.raw.glb binary -diff
+*.png     binary -diff
+*.jpg     binary -diff
+*.jpeg    binary -diff
+*.ktx2    binary -diff
+*.exr     binary -diff
+*.hdr     binary -diff
+
+pnpm-lock.yaml linguist-generated=true

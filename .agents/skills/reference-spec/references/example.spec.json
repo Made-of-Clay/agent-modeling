@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "name": "fire_extinguisher",
+  "asset_class": "prop",
+  "notes": "Wall-standing extinguisher. Back side not visible; assumed same as front without label.",
+  "dimensions_m": {"x": 0.18, "y": 0.18, "z": 0.55},
+  "origin": "base_center",
+  "views": [
+    {"image": "ref_front.png", "view": "front"},
+    {"image": "ref_3q.png", "view": "three_quarter"}
+  ],
+  "parts": [
+    {"name": "Body", "tier": 1, "primitive": "cylinder", "position": [0, 0, 0.4], "size": [1, 1, 0.8],
+     "segments": 16, "tri_budget": 64, "material": "M_Red"},
+    {"name": "Dome", "tier": 1, "primitive": "uv_sphere", "position": [0, 0, 0.8], "size": [1, 1, 0.12],
+     "segments": 12, "tri_budget": 96, "material": "M_Red"},
+    {"name": "Valve", "tier": 2, "primitive": "cube", "position": [0, 0, 0.9], "size": [0.35, 0.35, 0.12],
+     "tri_budget": 12, "material": "M_Metal"},
+    {"name": "Handle", "tier": 2, "primitive": "cube", "position": [0.15, 0, 0.97], "size": [0.6, 0.15, 0.06],
+     "tri_budget": 12, "material": "M_Metal"},
+    {"name": "Hose", "tier": 2, "primitive": "cylinder", "position": [0.42, 0, 0.6], "size": [0.12, 0.12, 0.6],
+     "segments": 8, "tri_budget": 32, "material": "M_Red", "uncertain": true,
+     "notes": "Black rubber: UV it onto a dark region of the M_Red texture (no extra material). Bend not visible; modeled straight."}
+  ],
+  "materials": [
+    {"name": "M_Red", "base_color": "#B22222", "color_source": "sampled", "roughness": 0.4, "metallic": 0, "needs_texture": true},
+    {"name": "M_Metal", "base_color": "#C0C0C0", "color_source": "estimated", "roughness": 0.3, "metallic": 1, "needs_texture": false, "uncertain": true}
+  ],
+  "details": [
+    {"name": "instruction label", "method": "texture", "part": "Body", "required": true},
+    {"name": "hose nozzle tip", "method": "model", "part": "Hose", "required": false}
+  ],
+  "tri_budget_total": 300,
+  "texture_budget": {"max_size": 512, "count": 1}
+}

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agent-modeling.local/schemas/spec.schema.json",
+  "title": "Asset spec",
+  "description": "Structured description of one asset, written from reference images before modeling. Coordinates are Blender: meters, Z up, asset front faces -Y. Cross-field rules (budget sums, references, bounds) are enforced by pipeline/scripts/validate_spec.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "asset_class", "dimensions_m", "origin", "views", "parts", "materials", "details", "tri_budget_total", "texture_budget"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}$", "description": "Asset id; also the folder name assets/<name>/."},
+    "asset_class": {"enum": ["hero", "prop", "background"]},
+    "notes": {"type": "string", "maxLength": 300},
+    "dimensions_m": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "description": "Overall bounding box in meters. x = width (left-right), y = depth (front-back), z = height.",
+      "properties": {
+        "x": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000},
+        "y": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000},
+        "z": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000},
+        "uncertain": {"type": "boolean"}
+      }
+    },
+    "origin": {"enum": ["base_center", "center"], "description": "Where the asset origin goes. Default base_center (floor contact)."},
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["image", "view"],
+        "properties": {
+          "image": {"type": "string", "minLength": 1, "description": "Path relative to the spec file."},
+          "view": {"enum": ["front", "back", "left", "right", "top", "three_quarter"], "description": "Which side of the asset the image shows, as seen by someone facing the front: left = Blender -X, right = +X, back = +Y. Only front/back/left/right/top are used for silhouette compare."},
+          "mask": {"type": "string", "minLength": 1, "description": "Optional black/white (or transparent) silhouette of the object in this image, relative to the spec. Without it, compare.py masks by alpha or by the plain background color."},
+          "uncertain": {"type": "boolean"}
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {"$ref": "#/$defs/part"}
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {"$ref": "#/$defs/material"}
+    },
+    "details": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {"$ref": "#/$defs/detail"}
+    },
+    "tri_budget_total": {"type": "integer", "minimum": 12, "maximum": 200000},
+    "texture_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_size", "count"],
+      "properties": {
+        "max_size": {"enum": [0, 128, 256, 512, 1024, 2048, 4096], "description": "Largest texture edge in px. 0 = no textures."},
+        "count": {"type": "integer", "minimum": 0, "maximum": 4, "description": "Number of texture sets (base color + ORM + normal count as one set)."},
+        "vertex_colors": {"type": "boolean", "description": "Use vertex colors for color variation instead of textures."}
+      }
+    }
+  },
+  "$defs": {
+    "vec3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "tier", "primitive", "position", "size", "tri_budget", "material"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,47}$"},
+        "tier": {"enum": [1, 2, 3], "description": "1 = primary mass (silhouette), 2 = secondary forms (panels, recesses), 3 = small detail."},
+        "primitive": {"enum": ["cube", "cylinder", "cone", "uv_sphere", "ico_sphere", "torus", "plane"]},
+        "position": {"$ref": "#/$defs/vec3", "description": "Part center as fractions of overall dimensions. x, y in [-0.5, 0.5] from the center line; z in [0, 1] from the base."},
+        "size": {"$ref": "#/$defs/vec3", "description": "Part extent as fractions of overall dimensions, each in (0, 1]."},
+        "rotation_deg": {"$ref": "#/$defs/vec3", "description": "Optional XYZ Euler rotation in degrees. Default [0, 0, 0]."},
+        "taper": {"type": "number", "minimum": 0, "maximum": 10, "description": "Cone only: top radius / bottom radius. 0 = pointed (default), 1 = straight, > 1 = wider at the top."},
+        "segments": {"type": "integer", "minimum": 3, "maximum": 64, "description": "Radial segments for cylinder/cone/sphere/torus."},
+        "tri_budget": {"type": "integer", "minimum": 1},
+        "material": {"type": "string", "description": "Name of an entry in materials[]."},
+        "mirror_x": {"type": "boolean", "description": "Part is mirrored across the YZ plane; tri_budget covers both halves."},
+        "uncertain": {"type": "boolean"},
+        "notes": {"type": "string", "maxLength": 200}
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "base_color", "color_source", "roughness", "metallic", "needs_texture"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^M_[A-Za-z0-9_]{1,46}$"},
+        "base_color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
+        "color_source": {"enum": ["sampled", "estimated"], "description": "sampled = picked from the reference image; estimated = guessed (must set uncertain)."},
+        "roughness": {"type": "number", "minimum": 0, "maximum": 1},
+        "metallic": {"type": "number", "minimum": 0, "maximum": 1},
+        "needs_texture": {"type": "boolean"},
+        "uncertain": {"type": "boolean"}
+      }
+    },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "method", "part", "required"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 60},
+        "method": {"enum": ["model", "bake", "texture"], "description": "model = geometry; bake = normal/AO baked into the part's texture; texture = painted/decal in the base color."},
+        "part": {"type": "string", "description": "Part that carries this detail (name from parts[])."},
+        "required": {"type": "boolean", "description": "Hero feature: the asset is wrong without it."},
+        "uncertain": {"type": "boolean"}
+      }
+    }
+  }
+}

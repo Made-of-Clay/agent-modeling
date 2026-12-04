@@ -1,0 +1,82 @@
+[
+ {
+  "asset": "mug_pilothaiku",
+  "model": "claude-haiku (pilot, skills before Phase 8 fixes)",
+  "tokens": 134278,
+  "tool_uses": 43,
+  "minutes": 5.9,
+  "feedback": "Misread the side view (it was rotated 90 degrees: pipeline bug, fixed); no path for wrong spec values in the fix loop; final GLB loses part names (join); --reset meaning unclear; empty details/0-0 textures not documented."
+ },
+ {
+  "asset": "mug_haiku",
+  "model": "claude-haiku",
+  "tokens": 90954,
+  "tool_uses": 29,
+  "minutes": 2.8,
+  "feedback": "Torus handle extent derived by hand; no colour sampler; notes 300-char limit undocumented; view names not listed; no-op model step unclear; --keep-names read as optional."
+ },
+ {
+  "asset": "radio_haiku",
+  "model": "claude-haiku",
+  "tokens": 106711,
+  "tool_uses": 22,
+  "minutes": 3.5,
+  "feedback": "Known width excludes antenna, measure treats it as full bbox; rotation_deg not in skill; mirror_x unusable when pair is symmetric about a part, not the bbox; no colour sampler; tier-3 vs silhouette threshold unclear."
+ },
+ {
+  "asset": "cactus_haiku",
+  "model": "claude-haiku",
+  "tokens": 92263,
+  "tool_uses": 25,
+  "minutes": 2.5,
+  "feedback": "notes limit hidden; view names not listed; no colour sampler; _L/_R vs 'letters and digits only' conflict; which views are scored not stated."
+ },
+ {
+  "asset": "mug_sonnet",
+  "model": "claude-sonnet",
+  "tokens": 72880,
+  "tool_uses": 12,
+  "minutes": 1.3,
+  "feedback": "Torus default orientation only in blockout.py; vertex_colors true accepted on prop class; no-op model step unclear; profile needs manual center/width maths."
+ },
+ {
+  "asset": "radio_sonnet",
+  "model": "claude-sonnet",
+  "tokens": 76638,
+  "tool_uses": 13,
+  "minutes": 1.9,
+  "feedback": "Known size excludes antenna (biggest ambiguity); profile bands too coarse for small parts; blockout distorts rotated thin cylinder; 2-material limit vs 3+ colours."
+ },
+ {
+  "asset": "cactus_sonnet",
+  "model": "claude-sonnet",
+  "tokens": 72355,
+  "tool_uses": 13,
+  "minutes": 1.5,
+  "feedback": "Off-centre bbox: positions are bbox fractions; vertex_colors accepted on prop; tri budget per primitive unknown; 2-material draw-call warning conflicts with class limit."
+ },
+ {
+  "asset": "mug_opus",
+  "model": "claude-opus",
+  "tokens": 90309,
+  "tool_uses": 23,
+  "minutes": 3.0,
+  "feedback": "Part partly hidden (handle) not measurable from profile; run_in_blender hides plain prints; torus tube thickness not controllable; rotation_deg missing from skill; hollow objects; 3/4 view never checked."
+ },
+ {
+  "asset": "radio_opus",
+  "model": "claude-opus",
+  "tokens": 94187,
+  "tool_uses": 29,
+  "minutes": 3.9,
+  "feedback": "Known size covers part of object; material limit vs 4 colours; no colour sampler; run_in_blender hides prints; one script per part unclear; blockout distorts rotated parts; no rotation sign convention."
+ },
+ {
+  "asset": "cactus_opus",
+  "model": "claude-opus",
+  "tokens": 92881,
+  "tool_uses": 25,
+  "minutes": 3.9,
+  "feedback": "One script per part unclear; run_in_blender hides prints; no colour sampler; no truncated cone; origin is bbox centre not main axis; export 'prefer one material' conflicts with limit 2."
+ }
+]

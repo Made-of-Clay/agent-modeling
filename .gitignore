@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Environment / local config
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.agent-modeling.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs
+logs/
+*.log
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Blender autosave backups
+*.blend1
+*.blend2
+
+# Generated assets (keep the folder documented)
+assets/*
+!assets/README.md
+!assets/.gitkeep
+
+# Local upstream checkouts (reference only; consumers do not need them)
+/vendor/
+
+# Local scratch space
+/tmp/

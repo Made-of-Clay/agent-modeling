@@ -1,0 +1,15 @@
+{
+ "case": "radio",
+ "dimensions_m": {
+  "x": 0.325,
+  "y": 0.136,
+  "z": 0.3619
+ },
+ "source_tris": 668,
+ "materials": [
+  "Chrome",
+  "Cream",
+  "Dark",
+  "Grille"
+ ]
+}
