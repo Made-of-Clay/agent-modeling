@@ -1,4 +1,4 @@
-"""Tests for pipeline/scripts/optimize.py. Needs Node + `pnpm install` in pipeline/ (skipped otherwise).
+"""Tests for pipeline/scripts/optimize.py. Needs Node + `pnpm install` in the project root (skipped otherwise).
 
 Usage: python -I -m unittest discover -s pipeline/tests -v
 """
@@ -34,7 +34,7 @@ def image_sizes(path):
     return out
 
 
-@unittest.skipUnless(HAVE_CLI, "gltf-transform not installed (pnpm install in pipeline/)")
+@unittest.skipUnless(HAVE_CLI, "gltf-transform not installed (pnpm install in the project)")
 class Optimize(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

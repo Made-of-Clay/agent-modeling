@@ -1,4 +1,4 @@
-"""Tests for pipeline/scripts/validate.py. Needs Node + `pnpm install` in pipeline/ (skipped otherwise).
+"""Tests for pipeline/scripts/validate.py. Needs Node + `pnpm install` in the project root (skipped otherwise).
 
 Usage: python -I -m unittest discover -s pipeline/tests -v
 """

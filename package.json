@@ -1,0 +1,43 @@
+{
+  "name": "agent-modeling",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Agent skills and scripts for turning a reference image into a size-budgeted Three.js GLB.",
+  "license": "MIT",
+  "bin": {
+    "agent-modeling": "bin/agent-modeling.mjs"
+  },
+  "files": [
+    "bin/",
+    ".agents/",
+    "pipeline/scripts/",
+    "pipeline/schemas/",
+    "pipeline/vendor/",
+    "pipeline/budgets.json",
+    "pipeline/VERSIONS.md",
+    "assets/README.md",
+    "VERSION",
+    "README.md",
+    "PIPELINE.md",
+    "CONTRACT.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md",
+    "!**/__pycache__",
+    "!**/*.pyc"
+  ],
+  "dependencies": {
+    "@gltf-transform/cli": ">=4.0.0",
+    "glob": "^15.0.0",
+    "gltf-validator": ">=2.0.0-dev.3.10"
+  },
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "check": "python -I pipeline/scripts/check_skills.py",
+    "test": "python -I -m unittest discover -s pipeline/tests",
+    "verify": "pnpm run check && pnpm run test"
+  }
+}

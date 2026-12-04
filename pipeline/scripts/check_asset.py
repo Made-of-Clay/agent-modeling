@@ -27,6 +27,7 @@ ROOT = HERE.parents[1]
 RUN_IN_BLENDER = ROOT / ".agents" / "skills" / "blender-core" / "scripts" / "run_in_blender.py"
 sys.path.insert(0, str(HERE))
 import loop_decide  # noqa: E402
+import node_tools  # noqa: E402
 import validate as validate_mod  # noqa: E402
 
 ORTHO = ("front", "back", "left", "right", "top")
@@ -47,8 +48,9 @@ def tool_versions():
     v = {"python": platform.python_version(), "os": f"{platform.system()} {platform.release()}"}
     for pkg in ("@gltf-transform/cli", "gltf-validator"):
         try:
-            v[pkg] = json.loads((ROOT / "pipeline" / "node_modules" / pkg / "package.json").read_text("utf-8"))["version"]
-        except (OSError, ValueError, KeyError):
+            pkg_dir = node_tools.package_dir(*pkg.split("/"))
+            v[pkg] = json.loads((pkg_dir / "package.json").read_text("utf-8"))["version"]
+        except (AttributeError, OSError, ValueError, KeyError):
             v[pkg] = "not installed"
     return v
 

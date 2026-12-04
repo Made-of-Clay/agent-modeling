@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Optimize a raw GLB for Three.js with gltf-transform: dedup, prune, weld, join, resize, KTX2, Meshopt.
 
-Host Python 3.9+, no bpy. Runs the gltf-transform CLI from pipeline/node_modules through `node`
-(no shell, so paths with spaces or symbols are safe). Run `pnpm install` in pipeline/ once first.
+Host Python 3.9+, no bpy. Runs the gltf-transform CLI through `node` (no shell, so paths with spaces or symbols are safe).
+The package finds the CLI whether this is a repo checkout or installed as a dependency.
 Steps, in order:
   dedup -> prune -> weld -> join (merge primitives that share a material = fewer draw calls)
   -> resize (to texture_budget.max_size) -> etc1s (base color, emissive) + uastc (normal, ORM)
@@ -31,18 +31,19 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import budgets  # noqa: E402
 import glb  # noqa: E402
+import node_tools  # noqa: E402
 
 PIPELINE = pathlib.Path(__file__).resolve().parents[1]
-LOCAL_CLI = PIPELINE / "node_modules" / "@gltf-transform" / "cli" / "bin" / "cli.js"
 COLOR_SLOTS = "{baseColorTexture,emissiveTexture}"
 DATA_SLOTS = "{normalTexture,occlusionTexture,metallicRoughnessTexture}"
 
 
 def cli_cmd():
-    """Command prefix for gltf-transform: local install via node, else a global install."""
+    """Command prefix for gltf-transform: package install via node, else a global install."""
     node = shutil.which("node")
-    if LOCAL_CLI.is_file() and node:
-        return [node, str(LOCAL_CLI)]
+    local_cli = node_tools.package_dir("@gltf-transform", "cli", "bin", "cli.js")
+    if local_cli and node:
+        return [node, str(local_cli)]
     global_cli = shutil.which("gltf-transform")
     return [global_cli] if global_cli else None
 
@@ -67,7 +68,7 @@ def run(src, out, max_size=None, spec=None, draco=False, no_ktx2=False, keep_nam
     draco = draco or compression == "draco"
     cmd = cli_cmd()
     if not cmd:
-        return {"ok": False, "error": "gltf-transform not found: run `pnpm install` in pipeline/ (needs Node.js)"}, 2
+        return {"ok": False, "error": "gltf-transform not found: run `pnpm install` in the project (needs Node.js)"}, 2
     doc = glb.read(src)[0]
     has_images = bool(doc.get("images"))
     ktx2 = "not needed (no textures)"

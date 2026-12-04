@@ -1,6 +1,6 @@
 """End-to-end test of the asset-from-reference flow: blockout -> export -> optimize -> check_asset.
 
-Needs Blender and `pnpm install` in pipeline/ (skipped otherwise). Slow (several Blender launches).
+Needs Blender and `pnpm install` in the project root (skipped otherwise). Slow (several Blender launches).
 The reference image is a render of the blockout itself, so the first check must ship; then the spec is changed so
 the scale gate fails, which must give `fix`, and the same failure again must escalate.
 
@@ -17,6 +17,8 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RUNNER = ROOT / ".agents" / "skills" / "blender-core" / "scripts" / "run_in_blender.py"
 SCRIPTS = ROOT / "pipeline" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import node_tools  # noqa: E402
 EXAMPLE = ROOT / ".agents" / "skills" / "reference-spec" / "references" / "example.spec.json"
 
 
@@ -30,10 +32,10 @@ def last_json(p):
 
 
 HAVE_BLENDER = run(RUNNER, "--which").returncode == 0
-HAVE_NODE_TOOLS = (ROOT / "pipeline" / "node_modules" / "@gltf-transform" / "cli").is_dir()
+HAVE_NODE_TOOLS = node_tools.package_dir("@gltf-transform", "cli") is not None
 
 
-@unittest.skipUnless(HAVE_BLENDER and HAVE_NODE_TOOLS, "needs Blender and pipeline/node_modules")
+@unittest.skipUnless(HAVE_BLENDER and HAVE_NODE_TOOLS, "needs Blender and the Node tools")
 class AssetFlow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

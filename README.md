@@ -3,65 +3,56 @@
 Agent skills and scripts that turn a reference image into a low-poly, size-budgeted GLB. How the pipeline works:
 [PIPELINE.md](PIPELINE.md). This file covers **install**, **starting a project**, and **updating**.
 
-## Install (once per machine)
+## Add to a project
 
 | Tool | Minimum | Notes |
 |---|---|---|
 | Blender | 5.0 | Newer is fine. Found automatically; set `BLENDER_EXE` if not. |
-| Node.js | 20.9 | Runs gltf-transform and the glTF validator. |
+| Node.js | 20.9 | Runs the CLI, gltf-transform, and the glTF validator. |
 | Python | 3.9 | Standard library only on the host. |
-| pnpm | 9 | Node dependency manager (lockfile committed). |
+| pnpm | 9 | Installs the package and its Node tools. |
 | KTX-Software | 4.4.0 | Optional (`ktx` on PATH). Without it, textures stay PNG/JPEG. |
 
-Clone the tool once, pinned to a release tag:
+Add the package to each project that needs it:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/Made-of-Clay/agent-modeling.git ~/tools/agent-modeling
+cd project-a
+pnpm add -D github:Made-of-Clay/agent-modeling#v0.2.0
+pnpm exec agent-modeling init
 ```
 
-Then put its `bin/` on your `PATH` (or call the absolute path each time):
+Use `#master` for the latest commit or a tag such as `#v0.2.0` for a release. The package lands in
+`node_modules/agent-modeling`, and its exact commit is pinned in that project's `pnpm-lock.yaml`.
+Every project has its own copy; there is no machine-wide install to share.
 
-```bash
-export PATH="$HOME/tools/agent-modeling/bin:$PATH"   # macOS / Linux
-```
-
-Windows PowerShell:
-
-```powershell
-git clone --branch v0.1.0 https://github.com/Made-of-Clay/agent-modeling.git "$env:USERPROFILE\tools\agent-modeling"
-$env:PATH = "$env:USERPROFILE\tools\agent-modeling\bin;$env:PATH"
-```
-
-## Start a project
-
-```bash
-mkdir my-assets && cd my-assets
-agent-modeling init
-```
+The shorthand is `github:owner/repo#ref`. The full URL form is
+`https://github.com/Made-of-Clay/agent-modeling.git#ref`.
 
 `init` is idempotent. It:
 
-1. Checks Python, Node, pnpm, and (optionally) Blender.
-2. Links `pipeline/` and `.agents/skills/` from the tool checkout into your project
+1. Checks Python and Node, and detects Blender.
+2. Links `pipeline/` and `.agents/skills/` from `node_modules/agent-modeling` into your project
    (and `.claude/skills/` if the project has a `.claude/` directory).
-3. Writes `.agent-modeling.json` (the pinned ref, safe to commit) and
-   `.agent-modeling.local.json` (the local tool path, ignored).
+3. Writes `.agent-modeling.json` (the version `init` ran with; commit it) and
+   `.agent-modeling.local.json` (the local install path; kept out of git).
 4. Adds a marked `agent-modeling` block to `AGENTS.md` and `CLAUDE.md`.
-5. Creates `assets/` and installs the Node tools with `pnpm install --frozen-lockfile`.
-6. Runs the skill-contract check.
+5. Creates `assets/` and runs the skill-contract check.
+
+The links and the local path are added to `.git/info/exclude`, so the files meant to be committed are
+`.agent-modeling.json`, `AGENTS.md`, `CLAUDE.md`, and `assets/README.md`. Re-run `init` after
+`pnpm install` or a package update, because the links point into `node_modules`.
 
 Useful variants:
 
 ```bash
-agent-modeling init --project ../other-assets   # set up another folder
-agent-modeling init --no-deps                   # skip pnpm install
-agent-modeling init --claude                    # always create .claude/skills
-agent-modeling doctor                           # versions, links, missing tools
-agent-modeling env                              # AGENT_MODELING_ROOT / WORKSPACE exports
+pnpm exec agent-modeling init --project ../other-assets
+pnpm exec agent-modeling init --claude      # always create .claude/skills
+pnpm exec agent-modeling doctor             # versions, links, missing tools
+pnpm exec agent-modeling env                # AGENT_MODELING_ROOT / WORKSPACE exports
 ```
 
-The links mean `pipeline/...` paths in the skills work from your project root, while the tool
-stays outside your repo. Do not copy the tool into a project and do not edit through the links.
+Unlike a global clone, each project upgrades on its own schedule. Two projects can pin different tags
+and keep working at the same time.
 
 ## Model
 
@@ -95,32 +86,37 @@ Loading needs the Meshopt decoder (and KTX2 loader if used): see
 ## Verify and troubleshoot
 
 ```bash
-agent-modeling doctor
+pnpm exec agent-modeling doctor
 python -I pipeline/scripts/check_skills.py
-python -I -m unittest discover -s pipeline/tests     # about 124 tests; Blender tests skip if absent
-pnpm --dir ~/tools/agent-modeling/pipeline run verify # same checks through pnpm
 ```
+
+In a repo checkout, run `pnpm install` at the root and then `pnpm run verify`. That runs the skill
+contract and the 124-test suite (`python -I -m unittest discover -s pipeline/tests`); Blender cases
+skip when Blender is absent. The tests and their reference images are not shipped in the package.
 
 | Symptom | Fix |
 |---|---|
 | "Blender not found" | Install Blender ≥ 5.0 or set `BLENDER_EXE` to the executable. |
-| `pipeline/node_modules` missing | `pnpm --dir ~/tools/agent-modeling/pipeline install --frozen-lockfile` |
-| `.claude/skills` missing | Re-run `agent-modeling init --claude`. |
+| `node tools: MISSING` | Run `pnpm install` in the project to restore the package dependencies. |
+| `pipeline: not linked` or dangling links | Run `pnpm exec agent-modeling init`. |
+| `.claude/skills` missing | Run `pnpm exec agent-modeling init --claude`. |
 | Renders or files in the wrong folder | Run from the project root; paths are project-relative. |
 | Validator note about Meshopt | Expected: it can't decode Meshopt, so it also checks the uncompressed `.raw.glb`. |
 | KTX2 skipped | Install KTX-Software (`ktx` on PATH). |
-| Windows execution policy | `bin/agent-modeling.cmd` bypasses it for the shim. |
 
 ## Versioning and updates
 
-The tool is a separate checkout, so one install serves many projects. Each project records the ref it
-was set up with in `.agent-modeling.json`; commit that file to pin the contract.
+Each project pins its own copy through the devDependency and `pnpm-lock.yaml`. `.agent-modeling.json`
+records the version and ref that `init` ran with; commit it so the contract is explicit.
 
 ```bash
-git -C ~/tools/agent-modeling fetch --tags
-git -C ~/tools/agent-modeling checkout v0.2.0
-cd my-assets && agent-modeling init   # refresh links/config; links are unchanged
+pnpm add -D github:Made-of-Clay/agent-modeling#v0.3.0
+pnpm exec agent-modeling init
 ```
+
+`#master` follows the latest commit; the lockfile freezes it until you update. Use a tag in projects
+that need reproducibility. Projects upgrade independently, and the pnpm store deduplicates downloads
+even though each project has its own installed copy.
 
 CI (`.github/workflows/ci.yml`) runs the skill contract and unit tests on every push, and an optional
 headless-Blender job on manual dispatch. Tags are semver; changes are in [CHANGELOG.md](CHANGELOG.md), and the
@@ -131,8 +127,12 @@ pinned surface is defined in [CONTRACT.md](CONTRACT.md).
 - `.agents/skills/`: 3 project skills (`asset-from-reference`, `reference-spec`, `threejs-glb-export`) and
   9 Blender skills adapted from EL4CTEO/blender-skills (MIT, trimmed).
 - `pipeline/`: scripts, schemas, `budgets.json`, tests, and the vendored validator.
-- `tests/`: test references, run protocol and results ([tests/results.md](tests/results.md)).
-- `bin/`: `agent-modeling` (bash) and `agent-modeling.ps1` / `.cmd` (Windows).
+- `tests/`: test references, run protocol and results ([tests/results.md](tests/results.md));
+  repo-only, not shipped in the package.
+- `bin/agent-modeling.mjs`: the CLI. pnpm generates the `agent-modeling` shim from the root
+  `package.json`; Windows uses the same shim.
+- `package.json` / `pnpm-lock.yaml`: the package surface and the Node tools (`@gltf-transform/cli`,
+  `gltf-validator`, `glob`).
 - `pipeline/vendor/el4cteo/`: only the upstream files needed for skill validation. Attribution:
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -148,4 +148,4 @@ Per-class limits (triangles, texture size, materials, GLB size, IoU threshold) a
   backgrounds, and perspective makes IoU lower: the 0.9 threshold may need lowering for them.
 - No material color check against the reference yet; colors come from `measure_reference.py` and are approximate.
 - KTX2 not tested (KTX-Software not installed on the test machine). The pipeline originated on Windows;
-  Linux verification is in progress.
+  the package install and test suite are verified on Linux.

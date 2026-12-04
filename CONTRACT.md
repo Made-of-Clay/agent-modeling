@@ -16,7 +16,7 @@ Additive changes are minor; breaking changes are major.
 - **Budgets.** The keys and semantics of `pipeline/budgets.json`.
 - **`agent-modeling` commands.** `init`, `doctor`, `env`, `version`, and the flags shown by `--help`.
 - **Environment variables.** `AGENT_MODELING_ROOT`, `AGENT_MODELING_WORKSPACE`, `BLENDER_EXE`.
-- **Project pin file.** The fields of `.agent-modeling.json` (`schema_version`, `ref`, `version`).
+- **Project pin file.** The fields of `.agent-modeling.json` (`schema_version`, `name`, `version`, `ref`).
 
 ## Not stable
 
@@ -30,6 +30,7 @@ Additive changes are minor; breaking changes are major.
 
 - CI runs `check_skills.py` and the unit suite on every push and pull request. The headless-Blender suite runs on
   manual dispatch and must be green before a tag.
-- Tags are semver (`vX.Y.Z`). Consumers pin with `git clone --branch vX.Y.Z` and commit their
+- Tags are semver (`vX.Y.Z`). Consumers pin with
+  `pnpm add -D github:Made-of-Clay/agent-modeling#vX.Y.Z` and commit their `pnpm-lock.yaml` and
   `.agent-modeling.json`.
 - Changes are recorded in [CHANGELOG.md](CHANGELOG.md).

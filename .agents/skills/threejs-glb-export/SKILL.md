@@ -17,7 +17,7 @@ python pipeline/scripts/optimize.py assets/<name>/<name>.raw.glb assets/<name>/<
 ```
 
 - `export_glb.py` works on copies; your scene is not changed. It refuses to export if a material rule fails.
-- `optimize.py` runs: dedup → prune → weld → join → resize → KTX2 → Meshopt. First time on a machine: `pnpm install --frozen-lockfile` in `pipeline/` (or run `agent-modeling init`).
+- `optimize.py` runs: dedup → prune → weld → join → resize → KTX2 → Meshopt. The tools install with the package; if you are in a repo checkout, run `pnpm install` at the root.
 - Keep `<name>.raw.glb`. It has one node per part (named like the spec parts); the optimized GLB merges them.
 - Then validate both files against the spec: `python pipeline/scripts/validate.py assets/<name>/spec.json` (exit 0 = every gate passed).
 
@@ -51,7 +51,7 @@ The scripts handle these, so don't do them by hand: apply modifiers and transfor
 | `npot_texture` | Resize the image to a power of two (e.g. 1024×1024) and save it. |
 | `missing_image` | Relink or pack the image (`File > External Data > Pack Resources`). |
 | `objects not found` | Use exact object names. |
-| `gltf-transform not found` | Run `pnpm install --frozen-lockfile` in `pipeline/` (needs Node.js). |
+| `gltf-transform not found` | Run `pnpm install` in the project (needs Node.js), or reinstall agent-modeling. |
 | `failed_step` | Read `log_tail`; rerun with the raw GLB. Don't edit the GLB by hand. |
 | warning `ktx2: skipped` | KTX-Software 4.4.0+ isn't installed. Tell the user; the GLB still works, just larger. |
 

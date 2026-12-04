@@ -6,8 +6,8 @@ Everything at or above the minimum is accepted, so new releases work without edi
 
 - Raise a minimum only for a concrete reason (a feature, an API change, a fix we rely on) and write that reason in the table.
 - Drop or lower a minimum when the reason no longer applies.
-- Node tools: declare minimums as `>=` ranges in `package.json`. `pnpm-lock.yaml` pins the tested
-  combination for installs and CI; consumers can still resolve newer versions by updating the lockfile.
+- Node tools: declare minimums as `>=` ranges in the root `package.json`. `pnpm-lock.yaml` pins the tested
+  combination for the repo and CI; a consumer lockfile pins the versions each project actually installs.
 - Below a minimum: warn the user and say what may break. Don't silently fail and don't auto-install.
 
 Each check records the versions it ran with: `check_asset.py` writes Blender, Python, OS, gltf-transform and
@@ -38,8 +38,8 @@ The Store install only exposes `blender-launcher.exe`, which drops stdout. For i
 - Store Blender auto-updates, so results can change between runs on the same machine. Recorded versions explain diffs.
 - glTF exporter output (size, extensions) changes between Blender versions. Budget gates run after export, so they
   catch problems, but GLB sizes are not comparable across Blender versions.
-- Run `pnpm install --frozen-lockfile` in `pipeline/` (or `agent-modeling init`). The lockfile is committed;
-  update it deliberately when raising a tool minimum.
+- In a repo checkout, run `pnpm install --frozen-lockfile` at the root. Consumers get the tools with
+  `pnpm add`; never install inside `node_modules`. Update the root lockfile deliberately when raising a minimum.
 - KTX-Software is a system install (https://github.com/KhronosGroup/KTX-Software/releases). Ask before installing it.
   Without it, GLBs keep PNG/JPEG textures: they work, but are larger and use more GPU memory.
 - `gltf-validator` on npm is published only as `2.0.0-dev.*` prereleases.
@@ -54,6 +54,7 @@ The Store install only exposes `blender-launcher.exe`, which drops stdout. For i
 | 2026-11-30 | Windows 11, Store install, Node 25.2.1, Python 3.13 | 5.3.0 | pipeline tests 117/117 incl. end-to-end blockout → check_asset (no KTX-Software) |
 | 2026-11-30 | same | 5.3.0 | Phase 8: 10 agent runs (Haiku, Sonnet, Opus); pipeline tests 124/124 |
 | 2026-12-04 | Linux, Python 3.14.10, Node 24.16.0, pnpm 12.25.1 | 5.3.0 found (not exercised) | 124 tests pass (Blender cases skipped); `check_skills.py` OK; `agent-modeling init` verified in a scratch project |
+| 2026-12-04 | Linux, pnpm 12.26.0, installed with `pnpm add git+file://...#pkg-test` | 5.3.0 found (not exercised) | package install packs skills + runtime only; `init`, `doctor`, optimize, and glTF validation pass from `node_modules` |
 
 ## Vendored sources
 

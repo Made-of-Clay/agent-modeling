@@ -19,6 +19,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Check version metadata
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          version = pathlib.Path("VERSION").read_text(encoding="utf-8").strip()
+          package = json.loads(pathlib.Path("package.json").read_text(encoding="utf-8"))["version"]
+          if version != package:
+              raise SystemExit(f"VERSION {version} != package.json {package}")
+          print(f"version {version}")
+          PY
       - name: Validate skills
         run: python -I pipeline/scripts/check_skills.py
 
@@ -36,9 +47,19 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 12
-      - name: Install pipeline dependencies
-        working-directory: pipeline
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check package contents
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP" >/dev/null
+          tar -tzf "$RUNNER_TEMP"/agent-modeling-*.tgz | sort > "$RUNNER_TEMP/contents.txt"
+          grep -qx 'package/.agents/skills/asset-from-reference/SKILL.md' "$RUNNER_TEMP/contents.txt"
+          grep -qx 'package/bin/agent-modeling.mjs' "$RUNNER_TEMP/contents.txt"
+          grep -qx 'package/pipeline/scripts/optimize.py' "$RUNNER_TEMP/contents.txt"
+          if grep -q '/tests/' "$RUNNER_TEMP/contents.txt"; then
+            echo "test fixtures must not be packed" >&2
+            exit 1
+          fi
       - name: Run unit tests
         run: python -I -m unittest discover -s pipeline/tests
 
@@ -57,8 +78,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 12
-      - name: Install pipeline dependencies
-        working-directory: pipeline
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Install Blender runtime libraries
         run: |

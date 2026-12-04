@@ -6,6 +6,28 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+### Changed
+
+- **Breaking:** distribution is now a per-project pnpm dependency:
+  `pnpm add -D github:Made-of-Clay/agent-modeling#<ref>`. Each project gets its own copy under
+  `node_modules`; the machine-wide clone and `PATH` model is gone.
+- Node dependencies moved from `pipeline/package.json` to the root `package.json`; the lockfile moved
+  to the root with them.
+- `bin/agent-modeling.mjs` replaces the bash, PowerShell, and cmd installers. It resolves the package
+  root through the `node_modules` link and creates junctions on Windows.
+- `agent-modeling init` no longer runs `pnpm install`; the package install provides the tools.
+  `--no-deps` was removed.
+- `init` adds `.agent-modeling.local.json`, `pipeline/`, `.agents/skills/`, and `.claude/skills/` to
+  `.git/info/exclude` instead of only documenting them as local.
+- `.agent-modeling.json` now records `name` alongside `schema_version`, `version`, and `ref`.
+
+### Added
+
+- A root `files` whitelist so installs ship the skills, pipeline runtime, and docs, but not the test
+  fixtures or reference images.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added

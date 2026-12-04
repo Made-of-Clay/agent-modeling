@@ -41,7 +41,7 @@ def gltf_validator(path):
         return json.loads(p.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         tail = (p.stderr or p.stdout).strip().splitlines()[-5:]
-        return {"ok": False, "error": "glTF-Validator did not run (pnpm install in pipeline/?)", "log_tail": tail}
+        return {"ok": False, "error": "glTF-Validator did not run (pnpm install in the project?)", "log_tail": tail}
 
 
 def _gate(gates, name, ok, value=None, limit=None, msg=""):

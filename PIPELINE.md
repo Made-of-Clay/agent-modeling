@@ -6,9 +6,10 @@ models follow it reliably: every step is a script with pass/fail JSON output, an
 ## Setup (once per machine)
 1. Install **Blender ≥ 5.0** (any newer version works; Windows, macOS and Linux, including the Microsoft Store
    build). It is found automatically; set `BLENDER_EXE` if it isn't.
-2. Install **Node.js ≥ 20.9**, **Python ≥ 3.9**, and **pnpm ≥ 9**. Clone the tool once (pinned to a tag) and run
-   `agent-modeling init` in your project; it links `pipeline/` and `.agents/skills/` and installs the Node tools.
-   See [README.md](README.md) for the full install flow.
+2. Install **Node.js ≥ 20.9**, **Python ≥ 3.9**, and **pnpm ≥ 9**. Add the package to each project with
+   `pnpm add -D github:Made-of-Clay/agent-modeling#<tag>` and run `pnpm exec agent-modeling init`; it links
+   `pipeline/` and `.agents/skills/` from `node_modules` and records the version. Each project has its own
+   installed copy. See [README.md](README.md) for the full flow.
 3. Optional: **KTX-Software ≥ 4.4.0** (`ktx` on PATH) for KTX2 textures. Without it, textures stay PNG/JPEG.
 
 Version reasons and onboarding notes: [pipeline/VERSIONS.md](pipeline/VERSIONS.md).
